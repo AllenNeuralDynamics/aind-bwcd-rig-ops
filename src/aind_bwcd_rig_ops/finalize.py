@@ -32,7 +32,8 @@ def get_session_status(
     subject_id: str,
     recording: str,
     start_time: str | None = None,
-    window_hours: float = 2.0,
+    peer_lead_minutes: float | None = None,
+    peer_lag_minutes: float | None = None,
 ) -> SessionStatus:
     """Resolve the expected session directory and summarize its metadata files."""
     session_dir, message = _preview_session_dir(
@@ -40,7 +41,8 @@ def get_session_status(
         subject_id=subject_id,
         recording=recording,
         start_time=start_time,
-        window_hours=window_hours,
+        peer_lead_minutes=peer_lead_minutes,
+        peer_lag_minutes=peer_lag_minutes,
     )
     if session_dir is None:
         return SessionStatus(
@@ -76,7 +78,8 @@ def finalize_session(
     recording: str,
     acquisition_type: str,
     start_time: str | None = None,
-    window_hours: float = 2.0,
+    peer_lead_minutes: float | None = None,
+    peer_lag_minutes: float | None = None,
 ) -> Path:
     """Merge available partial metadata files into ``acquisition.json``."""
     status = get_session_status(
@@ -84,7 +87,8 @@ def finalize_session(
         subject_id=subject_id,
         recording=recording,
         start_time=start_time,
-        window_hours=window_hours,
+        peer_lead_minutes=peer_lead_minutes,
+        peer_lag_minutes=peer_lag_minutes,
     )
     if status.session_dir is None:
         raise ValueError(status.message or "could not infer session directory")
@@ -105,7 +109,8 @@ def _preview_session_dir(
     subject_id: str,
     recording: str,
     start_time: str | None,
-    window_hours: float,
+    peer_lead_minutes: float | None,
+    peer_lag_minutes: float | None,
 ) -> tuple[Path | None, str | None]:
     profile = load_profile(rig.builder_profile)
     candidate = resolve_recording(rig, recording)
@@ -119,7 +124,8 @@ def _preview_session_dir(
             profile.stage,
             subject_id=subject_id,
             start_time=resolved_start_time,
-            window_hours=window_hours,
+            peer_lead_minutes=(profile.peer_lead_minutes if peer_lead_minutes is None else peer_lead_minutes),
+            peer_lag_minutes=(profile.peer_lag_minutes if peer_lag_minutes is None else peer_lag_minutes),
         ),
         None,
     )

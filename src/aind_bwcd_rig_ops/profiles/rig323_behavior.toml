@@ -12,3 +12,12 @@ parser = "justframes"
 # folders are typically UTC (e.g. "SUBJECT_YYYY-MM-DDTHHMMSSZ"), whose trailing
 # Z is honored directly, so this only applies if a folder ever lacks a tz.
 source_timezone = "America/Los_Angeles"
+
+# Rendezvous tolerance for the *other* rig's session name, relative to this
+# one's. The behavior rig names its folder when its software launched, which
+# can be a couple of hours before data starts, so it always names an earlier
+# instant than the ephys rig and never a later one. Each side gets the slack
+# on the one side it can actually need: widening both would let a different
+# session of the same subject match.
+peer_lead_minutes = 10
+peer_lag_minutes = 240

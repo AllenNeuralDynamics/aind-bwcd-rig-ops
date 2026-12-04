@@ -35,7 +35,8 @@ def test_push_wrapper_passes_expected_arguments(monkeypatch, tmp_path):
         recording="latest",
         dry_run=True,
         start_time="2026-07-08_10-12-00",
-        window_hours=1.5,
+        peer_lead_minutes=240,
+        peer_lag_minutes=10,
     )
 
     assert result == "result"
@@ -45,4 +46,5 @@ def test_push_wrapper_passes_expected_arguments(monkeypatch, tmp_path):
     assert captured["recording"] == "786867_2026-07-08_10-12-00"
     assert captured["dry_run"] is True
     assert captured["start_time"] == "2026-07-08_10-12-00"
-    assert captured["window_hours"] == 1.5
+    assert captured["peer_lead_minutes"] == 240
+    assert captured["peer_lag_minutes"] == 10

@@ -72,7 +72,8 @@ class Push:
     recording: str = "latest"
     dry_run: bool = False
     start_time: str | None = None
-    window_hours: float = 2.0
+    peer_lead_minutes: float | None = None
+    peer_lag_minutes: float | None = None
     insertions: Path | None = None
 
     def run(self) -> int:
@@ -84,7 +85,8 @@ class Push:
             recording=self.recording,
             dry_run=self.dry_run,
             start_time=self.start_time,
-            window_hours=self.window_hours,
+            peer_lead_minutes=self.peer_lead_minutes,
+            peer_lag_minutes=self.peer_lag_minutes,
             insertions=self.insertions,
         )
         print(f"Session: {result.session_dir}")
@@ -102,7 +104,8 @@ class Status:
     subject: str
     recording: str = "latest"
     start_time: str | None = None
-    window_hours: float = 2.0
+    peer_lead_minutes: float | None = None
+    peer_lag_minutes: float | None = None
 
     def run(self) -> int:
         """Run the command."""
@@ -113,7 +116,8 @@ class Status:
             subject_id=self.subject,
             recording=self.recording,
             start_time=self.start_time,
-            window_hours=self.window_hours,
+            peer_lead_minutes=self.peer_lead_minutes,
+            peer_lag_minutes=self.peer_lag_minutes,
         )
         print(f"Rig: {rig.name}")
         print(f"Recording: {candidate.name}")
@@ -144,7 +148,8 @@ class Finalize:
     recording: str = "latest"
     acquisition_type: str = "Ephys + Behavior"
     start_time: str | None = None
-    window_hours: float = 2.0
+    peer_lead_minutes: float | None = None
+    peer_lag_minutes: float | None = None
 
     def run(self) -> int:
         """Run the command."""
@@ -155,7 +160,8 @@ class Finalize:
             recording=self.recording,
             acquisition_type=self.acquisition_type,
             start_time=self.start_time,
-            window_hours=self.window_hours,
+            peer_lead_minutes=self.peer_lead_minutes,
+            peer_lag_minutes=self.peer_lag_minutes,
         )
         print(f"Wrote: {out}")
         return 0

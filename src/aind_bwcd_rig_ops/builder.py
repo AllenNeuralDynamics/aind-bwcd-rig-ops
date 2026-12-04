@@ -18,7 +18,8 @@ def push_rig_recording(
     recording: str,
     dry_run: bool = False,
     start_time: str | None = None,
-    window_hours: float = 2.0,
+    peer_lead_minutes: float | None = None,
+    peer_lag_minutes: float | None = None,
     insertions: Path | None = None,
 ) -> PushResult:
     """Push one rig recording through ``aind-acquisition-builder``."""
@@ -29,7 +30,8 @@ def push_rig_recording(
         subject_id=subject_id,
         recording=candidate.name,
         start_time=start_time,
-        window_hours=window_hours,
+        peer_lead_minutes=peer_lead_minutes,
+        peer_lag_minutes=peer_lag_minutes,
         dry_run=dry_run,
         insertions=insertions,
     )
