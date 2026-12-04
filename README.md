@@ -8,28 +8,58 @@
 [![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
 [![Copier](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/copier-org/copier/master/img/badge/badge-grayscale-inverted-border.json)](https://github.com/copier-org/copier)
 
-operations for moving data off of bwcd rigs
+`aind-bwcd-rig-ops` provides operator-facing commands for BWCD rigs. It knows
+which rig profile and local recording roots to use, then delegates session
+rendezvous, transfer layout, robocopy, partial metadata writes, and acquisition
+merge to `aind-acquisition-builder`.
+
+The CLI rig names, such as `rig323-ephys`, are local operator aliases. The
+schema `instrument_id` lives in the builder profile and should match
+`Instrument.instrument_id` from `aind-data-schema`.
 
 ## Installation
 
-If you choose to clone the repository, you can install the package by running the following command from the root directory of the repository:
-
-```bash
-pip install .
-```
-
-Otherwise, you can use pip:
-
-```bash
-pip install aind-bwcd-rig-ops
-```
-
-
-
 To develop the code, run:
+
 ```bash
 uv sync
 ```
+
+The packaged Rig 323 profiles currently contain obvious placeholder paths and
+an obvious placeholder `instrument_id`. Replace them before running production
+pushes.
+
+## CLI
+
+Run a local preflight:
+
+```bash
+uv run rig-ops preflight --rig rig323-ephys
+```
+
+List recent recordings:
+
+```bash
+uv run rig-ops recordings --rig rig323-ephys
+```
+
+Push a recording through `aind-acquisition-builder`:
+
+```bash
+uv run rig-ops push --rig rig323-ephys --subject 786867 --recording latest --dry-run
+uv run rig-ops push --rig rig323-behavior --subject 786867 --recording latest
+```
+
+Inspect staged partial metadata and merge whatever partials are present:
+
+```bash
+uv run rig-ops status --rig rig323-ephys --subject 786867 --recording latest
+uv run rig-ops finalize --rig rig323-ephys --subject 786867 --recording latest
+```
+
+Upload submission is not implemented in this package yet. Upload policy belongs
+above asset construction; copy, layout, partial metadata, and merge remain in
+`aind-acquisition-builder`.
 
 ## Development
 

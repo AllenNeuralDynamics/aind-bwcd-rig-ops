@@ -1,0 +1,23 @@
+# Placeholder Rig 323 ecephys profile.
+# Replace paths and instrument_id with the deployed Instrument.instrument_id
+# before using this profile for production pushes.
+
+modality = "ecephys"
+stage = '\\vast\bwcd\staging'
+instrument_id = "323_EPHYS2_BEHAVIOR_PLACEHOLDER_YYYYMMDD_0"
+rig_config = "C:/metadata/rig_config.json"
+insertions_dir = "C:/metadata/insertions"
+merge_into_ecephys = true
+
+# Zone used to interpret naive recording-folder timestamps (no Z/offset),
+# e.g. Open Ephys "SUBJECT_YYYY-MM-DD_HH-MM-SS". Names that already carry a
+# timezone (a trailing Z or offset) are honored as-is regardless of this.
+source_timezone = "America/Los_Angeles"
+
+[[source_roots]]
+name = "recording_drive_d"
+path = "D:/ecephys"
+
+[[source_roots]]
+name = "recording_drive_e"
+path = "E:/ecephys"

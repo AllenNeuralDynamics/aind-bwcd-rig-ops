@@ -1,0 +1,14 @@
+# Placeholder Rig 323 behavior profile.
+# Replace paths and instrument_id with the deployed Instrument.instrument_id
+# before using this profile for production pushes.
+
+modality = "behavior"
+stage = '\\vast\bwcd\staging'
+instrument_id = "323_EPHYS2_BEHAVIOR_PLACEHOLDER_YYYYMMDD_0"
+source_root = "D:/behavior"
+parser = "justframes"
+
+# Fallback zone for naive recording-folder timestamps. JustFrames/behavior
+# folders are typically UTC (e.g. "SUBJECT_YYYY-MM-DDTHHMMSSZ"), whose trailing
+# Z is honored directly, so this only applies if a folder ever lacks a tz.
+source_timezone = "America/Los_Angeles"

@@ -15,7 +15,7 @@ uv sync
 uv run pytest
 
 # Run a single test file
-uv run pytest tests/test_example.py
+uv run pytest tests/test_discovery.py
 
 # Run a single test by name
 uv run pytest -k "test_name"
@@ -46,4 +46,5 @@ This is a Python package using a `src/` layout. Source code lives in `src/aind_b
 - Testing: pytest with coverage reporting
 - Type checking: mypy (strict mode)
 - Versioning: commitizen (semantic versioning via conventional commits)
-- CLI entry points: defined in `[project.scripts]` in pyproject.toml, implemented in `src/aind_bwcd_rig_ops/scripts/`
+- CLI entry point: `rig-ops = "aind_bwcd_rig_ops.cli:main"`
+- Boundary: this package stores local rig aliases, profiles, recording discovery, and preflight checks; `aind-acquisition-builder` owns rendezvous, transfer planning, robocopy, partial metadata writes, and merge semantics.

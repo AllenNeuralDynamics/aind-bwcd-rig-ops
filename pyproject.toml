@@ -16,6 +16,8 @@ readme = "README.md"
 version = "0.1.0"
 
 dependencies = [
+    "aind-acquisition-builder[all]",
+    "tyro>=1.0.15",
 ]
 
 [project.urls]
@@ -24,8 +26,7 @@ Issues = "https://github.com/AllenNeuralDynamics/aind-bwcd-rig-ops/issues"
 Changelog = "https://github.com/AllenNeuralDynamics/aind-bwcd-rig-ops/blob/main/CHANGELOG.md"
 
 [project.scripts]
-# Add your CLI scripts here, e.g.:
-# my_command = "aind_bwcd_rig_ops.scripts.my_command:main"
+rig-ops = "aind_bwcd_rig_ops.cli:main"
 
 [dependency-groups]
 types = ["mypy"]
@@ -83,8 +84,14 @@ strict = true
 show_error_codes = true
 exclude = ["scratch"]
 
+[tool.uv.sources]
+aind-acquisition-builder = { path = "../aind-acquisition-builder", editable = true }
+aind-behavior-video-metadata = { path = "../aind-behavior-video-metadata", editable = true }
+aind-bwcd-ephys-metadata-generation = { path = "../aind-bwcd-ephys-metadata-generation", editable = true }
+aind-data-schema = { path = "../aind-data-schema", editable = true }
+aind-data-schema-models = { path = "../aind-data-schema-models", editable = true }
+
 [[tool.mypy.overrides]]
 module = "tests.*"
 disallow_untyped_defs = false
 disallow_incomplete_defs = false
-
