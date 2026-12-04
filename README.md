@@ -17,6 +17,14 @@ The CLI rig names, such as `rig323-ephys`, are local operator aliases. The
 schema `instrument_id` lives in the builder profile and should match
 `Instrument.instrument_id` from `aind-data-schema`.
 
+Each rig is pinned to a logical computer id, such as `ND_Ephys.2-Ephys`, and
+the commands below detect the rig by asking the MPE computer registry at
+`http://mpe-computers/v2.0` which machine they are running on. Hostnames are
+therefore never stored here, and a machine swap needs no change to this
+package. Pass `--rig` to override detection, and off a rig it is required: an
+unrecognized machine raises rather than guessing a profile, since driving the
+ephys box with the behavior profile would stage the wrong modality.
+
 ## Installation
 
 To develop the code, run:
@@ -34,27 +42,27 @@ pushes.
 Run a local preflight:
 
 ```bash
-uv run rig-ops preflight --rig rig323-ephys
+uv run rig-ops preflight
 ```
 
 List recent recordings:
 
 ```bash
-uv run rig-ops recordings --rig rig323-ephys
+uv run rig-ops recordings
 ```
 
 Push a recording through `aind-acquisition-builder`:
 
 ```bash
-uv run rig-ops push --rig rig323-ephys --subject 786867 --recording latest --dry-run
+uv run rig-ops push --subject 786867 --recording latest --dry-run
 uv run rig-ops push --rig rig323-behavior --subject 786867 --recording latest
 ```
 
 Inspect staged partial metadata and merge whatever partials are present:
 
 ```bash
-uv run rig-ops status --rig rig323-ephys --subject 786867 --recording latest
-uv run rig-ops finalize --rig rig323-ephys --subject 786867 --recording latest
+uv run rig-ops status --subject 786867 --recording latest
+uv run rig-ops finalize --subject 786867 --recording latest
 ```
 
 Upload submission is not implemented in this package yet. Upload policy belongs

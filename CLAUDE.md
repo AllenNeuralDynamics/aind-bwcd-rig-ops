@@ -47,4 +47,4 @@ This is a Python package using a `src/` layout. Source code lives in `src/aind_b
 - Type checking: mypy (strict mode)
 - Versioning: commitizen (semantic versioning via conventional commits)
 - CLI entry point: `rig-ops = "aind_bwcd_rig_ops.cli:main"`
-- Boundary: this package stores local rig aliases, profiles, recording discovery, and preflight checks; `aind-acquisition-builder` owns rendezvous, transfer planning, robocopy, partial metadata writes, and merge semantics.
+- Boundary: this package stores local rig aliases, profiles, recording discovery, preflight checks, and rig self-identification against the MPE computer registry; `aind-acquisition-builder` owns rendezvous, transfer planning, robocopy, partial metadata writes, and merge semantics.

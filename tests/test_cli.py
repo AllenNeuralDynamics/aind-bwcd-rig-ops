@@ -20,9 +20,34 @@ def test_cli_recordings_works_with_temporary_rig(monkeypatch, tmp_path, capsys):
     recording.mkdir(parents=True)
     rig = RigDefinition("test-rig", "behavior", tmp_path / "profile.toml", (root,))
 
-    monkeypatch.setattr(cli, "get_rig", lambda name: rig)
+    monkeypatch.setattr(cli, "resolve_rig", lambda name: rig)
 
-    code = cli.Recordings("test-rig").run()
+    code = cli.Recordings(rig="test-rig").run()
 
     assert code == 0
     assert "786867_2026-07-08_10-12-00" in capsys.readouterr().out
+
+
+def test_cli_detects_the_rig_when_none_is_named(monkeypatch, tmp_path, capsys):
+    root = tmp_path / "recordings"
+    (root / "786867_2026-07-08_10-12-00").mkdir(parents=True)
+    rig = RigDefinition("test-rig", "behavior", tmp_path / "profile.toml", (root,))
+    seen: list[str | None] = []
+
+    def fake_resolve(name: str | None = None) -> RigDefinition:
+        seen.append(name)
+        return rig
+
+    monkeypatch.setattr(cli, "resolve_rig", fake_resolve)
+
+    assert cli.Recordings().run() == 0
+    assert seen == [None]
+    assert "786867_2026-07-08_10-12-00" in capsys.readouterr().out
+
+
+def test_cli_rigs_lists_the_computer_id_of_each_rig(capsys):
+    assert cli.Rigs().run() == 0
+
+    out = capsys.readouterr().out
+    assert "rig323-ephys\tecephys\tND_Ephys.2-Ephys\t" in out
+    assert "rig323-behavior\tbehavior\tND_Ephys.2-Beh\t" in out
