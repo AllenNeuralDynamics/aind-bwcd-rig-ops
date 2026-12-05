@@ -7,7 +7,7 @@ from pathlib import Path
 
 from aind_bwcd_rig_ops.context import RigContext
 from aind_bwcd_rig_ops.discovery import list_recordings
-from aind_bwcd_rig_ops.machine import load_machine_config, read_instrument_id
+from aind_bwcd_rig_ops.machine import load_machine_config
 from aind_bwcd_rig_ops.rigs import RigDefinition
 
 
@@ -37,25 +37,15 @@ def run_preflight(rig: RigDefinition, config: Path) -> tuple[CheckResult, ...]:
     for root in machine.recording_roots:
         results.append(_path_check(f"recording root {root.name}", root.path, expected_kind="directory"))
 
-    try:
-        instrument_id = read_instrument_id(machine.instrument_json)
-    except ValueError as exc:
-        results.append(CheckResult("instrument", False, str(exc)))
-    else:
-        results.append(CheckResult("instrument", True, f"{instrument_id} from {machine.instrument_json}"))
-
-    if machine.rig_config is not None:
-        results.append(_path_check("rig config", machine.rig_config, expected_kind="file"))
-    if machine.insertions_dir is not None:
-        results.append(_path_check("insertions", machine.insertions_dir, expected_kind="directory"))
-
     context = RigContext(rig=rig, machine=machine)
     try:
-        context.builder_profile()
+        profile = context.builder_profile()
     except (OSError, ValueError) as exc:
         results.append(CheckResult("builder profile assembly", False, str(exc)))
     else:
-        results.append(CheckResult("builder profile assembly", True, "packaged settings and machine paths combine"))
+        results.append(CheckResult("builder profile assembly", True, "packaged settings and machine roots combine"))
+        # Existence only: probing writability would leave a file on the shared stage.
+        results.append(_path_check("stage", profile.stage, expected_kind="directory"))
 
     recordings = list_recordings(context)
     message = f"found {len(recordings)} recording(s)" if recordings else "WARNING: no recordings found"

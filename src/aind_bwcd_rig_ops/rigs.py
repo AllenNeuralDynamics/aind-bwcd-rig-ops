@@ -24,7 +24,8 @@ class RigDefinition:
     """Packaged settings shared by every machine running this rig; machine paths come from the machine config."""
 
     recording_globs: tuple[str, ...] = ("*",)
-    expected_partial_modalities: tuple[Modality, ...] = ("ecephys", "behavior")
+    expected_modalities: tuple[str, ...] = ("ecephys", "behavior")
+    """Modality folders a complete session holds once every rig has pushed."""
     computer_id: str | None = None
     """Logical registry id of the machine this rig runs on, e.g. ``ND_Ephys.2-Ephys``."""
 

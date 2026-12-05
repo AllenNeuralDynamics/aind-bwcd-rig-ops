@@ -1,22 +1,16 @@
 """Tests for the per-machine config file."""
 
-import json
 from pathlib import Path
 
 import pytest
 
 from aind_bwcd_rig_ops import machine
-from aind_bwcd_rig_ops.machine import config_path, load_machine_config, read_instrument_id
+from aind_bwcd_rig_ops.machine import config_path, load_machine_config
 from tests.conftest import write_machine_config
 
 
-def test_load_reads_roots_in_order_and_optional_paths(tmp_path):
-    config = write_machine_config(
-        tmp_path / "rig.toml",
-        roots=[Path("D:/ecephys"), Path("E:/ecephys")],
-        instrument_json=Path("C:/metadata/instrument.json"),
-        rig_config=Path("C:/metadata/rig_config.json"),
-    )
+def test_load_reads_roots_in_order(tmp_path):
+    config = write_machine_config(tmp_path / "rig.toml", roots=[Path("D:/ecephys"), Path("E:/ecephys")])
 
     loaded = load_machine_config(config)
 
@@ -25,9 +19,6 @@ def test_load_reads_roots_in_order_and_optional_paths(tmp_path):
         ("root1", Path("D:/ecephys")),
         ("root2", Path("E:/ecephys")),
     ]
-    assert loaded.instrument_json == Path("C:/metadata/instrument.json")
-    assert loaded.rig_config == Path("C:/metadata/rig_config.json")
-    assert loaded.insertions_dir is None
 
 
 def test_missing_file_says_how_to_point_at_one(tmp_path):
@@ -38,17 +29,13 @@ def test_missing_file_says_how_to_point_at_one(tmp_path):
 @pytest.mark.parametrize(
     ("body", "message"),
     [
-        ('[[recording_roots]]\nname = "d"\npath = "D:/x"\n', "missing 'instrument_json'"),
-        ('instrument_json = "i.json"\n', r"at least one \[\[recording_roots\]\]"),
-        ('instrument_json = "i.json"\n[[recording_roots]]\nname = "d"\n', "needs a name and a path"),
+        ("", r"at least one \[\[recording_roots\]\]"),
+        ('[[recording_roots]]\nname = "d"\n', "needs a name and a path"),
         (
-            (
-                'instrument_json = "i.json"\n[[recording_roots]]\nname = "d"\npath = "D:/a"\n'
-                '[[recording_roots]]\nname = "d"\npath = "E:/a"\n'
-            ),
+            '[[recording_roots]]\nname = "d"\npath = "D:/a"\n[[recording_roots]]\nname = "d"\npath = "E:/a"\n',
             "must be unique",
         ),
-        ("instrument_json = \n", "not valid TOML"),
+        ("recording_roots = \n", "not valid TOML"),
     ],
 )
 def test_invalid_configs_are_rejected_with_the_reason(tmp_path, body, message):
@@ -57,27 +44,6 @@ def test_invalid_configs_are_rejected_with_the_reason(tmp_path, body, message):
 
     with pytest.raises(ValueError, match=message):
         load_machine_config(config)
-
-
-def test_read_instrument_id(tmp_path):
-    instrument = tmp_path / "instrument.json"
-    instrument.write_text(json.dumps({"instrument_id": "323_EPHYS2-VR_20261204", "modalities": []}))
-
-    assert read_instrument_id(instrument) == "323_EPHYS2-VR_20261204"
-
-
-@pytest.mark.parametrize("content", ["{}", '{"instrument_id": ""}', "[]", "not json"])
-def test_read_instrument_id_rejects_files_without_one(tmp_path, content):
-    instrument = tmp_path / "instrument.json"
-    instrument.write_text(content)
-
-    with pytest.raises(ValueError, match=str(instrument)):
-        read_instrument_id(instrument)
-
-
-def test_read_instrument_id_reports_a_missing_file(tmp_path):
-    with pytest.raises(ValueError, match="could not read instrument file"):
-        read_instrument_id(tmp_path / "absent.json")
 
 
 def test_config_path_prefers_explicit_then_environment_then_default(monkeypatch, tmp_path):

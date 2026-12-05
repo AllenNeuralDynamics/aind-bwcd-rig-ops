@@ -13,10 +13,10 @@ import tyro
 from aind_bwcd_rig_ops.builder import push_rig_recording
 from aind_bwcd_rig_ops.context import load_context
 from aind_bwcd_rig_ops.discovery import RecordingCandidate, is_positional, list_recordings, resolve_recording
-from aind_bwcd_rig_ops.finalize import finalize_session, get_session_status
 from aind_bwcd_rig_ops.machine import config_path
 from aind_bwcd_rig_ops.preflight import run_preflight
 from aind_bwcd_rig_ops.rigs import list_rigs, resolve_rig
+from aind_bwcd_rig_ops.status import get_session_status
 
 
 @dataclass(frozen=True)
@@ -72,7 +72,7 @@ class Recordings:
 
 @dataclass(frozen=True)
 class Push:
-    """Push one rig recording into a staged acquisition session."""
+    """Copy one recording into its shared session folder on the stage share."""
 
     subject: str
     recording: str = "latest"
@@ -83,7 +83,6 @@ class Push:
     start_time: str | None = None
     peer_lead_minutes: float | None = None
     peer_lag_minutes: float | None = None
-    insertions: Path | None = None
     rig: str | None = None
     """Rig to act on; detected from this machine when omitted."""
     config: Path | None = None
@@ -105,18 +104,15 @@ class Push:
             start_time=self.start_time,
             peer_lead_minutes=self.peer_lead_minutes,
             peer_lag_minutes=self.peer_lag_minutes,
-            insertions=self.insertions,
         )
         print(f"Session: {result.session_dir}")
         print(result.plan_text)
-        if result.partial_path is not None:
-            print(f"Partial: {result.partial_path}")
         return 0
 
 
 @dataclass(frozen=True)
 class Status:
-    """Summarize partial metadata state for one recording."""
+    """Show which rigs have pushed into the session a recording joins."""
 
     subject: str
     recording: str = "latest"
@@ -148,52 +144,16 @@ class Status:
             return 1
 
         print(f"Session: {status.session_dir}")
-        if status.partials:
-            for partial in status.partials:
-                print(f"Partial: {partial}")
-        else:
-            print("Partials: none")
-
-        acquisition = status.acquisition_json if status.acquisition_json is not None else "missing"
-        print(f"Acquisition: {acquisition}")
-        missing = ", ".join(status.missing_modalities) if status.missing_modalities else "none"
-        print(f"Missing modalities: {missing}")
+        if status.message is not None:
+            print(f"  {status.message}")
+        print(f"Landed: {', '.join(status.modalities) or 'nothing'}")
+        print(f"Waiting for: {', '.join(status.missing_modalities) or 'nothing'}")
+        names = ", ".join(path.name for path in status.metadata_files)
+        print(f"Metadata files: {names or 'none'}")
         return 0
 
 
-@dataclass(frozen=True)
-class Finalize:
-    """Merge available partial metadata files into acquisition.json."""
-
-    subject: str
-    recording: str = "latest"
-    """'latest', a number from 'rig-ops recordings', a folder name, or a path."""
-    acquisition_type: str = "Ephys + Behavior"
-    start_time: str | None = None
-    peer_lead_minutes: float | None = None
-    peer_lag_minutes: float | None = None
-    rig: str | None = None
-    """Rig to act on; detected from this machine when omitted."""
-    config: Path | None = None
-    """Machine config file; defaults to $AIND_RIG_OPS_CONFIG, then the standard location."""
-
-    def run(self) -> int:
-        """Run the command."""
-        context = load_context(self.rig, self.config)
-        out = finalize_session(
-            context,
-            resolve_recording(context, self.recording),
-            subject_id=self.subject,
-            acquisition_type=self.acquisition_type,
-            start_time=self.start_time,
-            peer_lead_minutes=self.peer_lead_minutes,
-            peer_lag_minutes=self.peer_lag_minutes,
-        )
-        print(f"Wrote: {out}")
-        return 0
-
-
-Command = Rigs | Preflight | Recordings | Push | Status | Finalize
+Command = Rigs | Preflight | Recordings | Push | Status
 
 
 def _interactive() -> bool:

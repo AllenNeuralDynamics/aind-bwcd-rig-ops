@@ -1,6 +1,6 @@
 # Rig 323 ecephys settings shared by every machine running this rig.
-# Recording roots, instrument.json, and other local paths come from the
-# machine config (see the README), never from here.
+# Recording roots come from the machine config (see the README), never
+# from here. Rig ops moves files only; it generates no metadata.
 
 modality = "ecephys"
 stage = '\\allen\aind\stage\ephys\temp\for-upload'

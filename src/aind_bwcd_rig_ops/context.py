@@ -9,13 +9,14 @@ from typing import Any
 
 from aind_acquisition_builder.profiles import RigProfile, parse_profile
 
-from aind_bwcd_rig_ops.machine import MachineConfig, config_path, load_machine_config, read_instrument_id
+from aind_bwcd_rig_ops.machine import MachineConfig, config_path, load_machine_config
 from aind_bwcd_rig_ops.rigs import RigDefinition, resolve_rig
 
-MACHINE_FIELDS = frozenset(
-    {"instrument_id", "source_root", "source_roots", "rig_config", "insertions", "insertions_dir"}
-)
+MACHINE_FIELDS = frozenset({"source_root", "source_roots"})
 """Builder profile fields that only the machine config may supply."""
+
+METADATA_FIELDS = frozenset({"instrument_id", "rig_config", "insertions", "insertions_dir", "parser"})
+"""Builder profile fields used only to generate metadata, which rig ops never does."""
 
 
 @dataclass(frozen=True)
@@ -31,31 +32,22 @@ class RigContext:
         return tuple(root.path for root in self.machine.recording_roots)
 
     def builder_profile(self) -> RigProfile:
-        """Assemble the acquisition-builder profile from the packaged settings and this machine's paths."""
+        """Assemble the acquisition-builder profile from the packaged settings and this machine's roots."""
         fields = self.shared_settings()
-        fields["instrument_id"] = read_instrument_id(self.machine.instrument_json)
-
+        roots = self.machine.recording_roots
         if self.rig.modality == "behavior":
-            if len(self.machine.recording_roots) != 1:
+            if len(roots) != 1:
                 raise ValueError(
                     f"behavior rig {self.rig.name!r} records under exactly one root, but {self.machine.path} lists "
-                    f"{len(self.machine.recording_roots)}"
+                    f"{len(roots)}"
                 )
-            fields["source_root"] = str(self.machine.recording_roots[0].path)
+            fields["source_root"] = str(roots[0].path)
         else:
-            if self.machine.rig_config is None:
-                raise ValueError(f"ecephys rig {self.rig.name!r} needs rig_config in {self.machine.path}")
-            fields["rig_config"] = str(self.machine.rig_config)
-            fields["source_roots"] = [
-                {"name": root.name, "path": str(root.path)} for root in self.machine.recording_roots
-            ]
-            if self.machine.insertions_dir is not None:
-                fields["insertions_dir"] = str(self.machine.insertions_dir)
-
+            fields["source_roots"] = [{"name": root.name, "path": str(root.path)} for root in roots]
         return parse_profile(fields)
 
     def shared_settings(self) -> dict[str, Any]:
-        """Read the packaged profile, refusing machine paths there so each has exactly one home."""
+        """Read the packaged profile, refusing machine paths and metadata-only fields."""
         fields = tomllib.loads(self.rig.builder_profile.read_text())
         if fields.get("modality") != self.rig.modality:
             raise ValueError(
@@ -66,6 +58,12 @@ class RigContext:
         if misplaced:
             raise ValueError(
                 f"packaged profile {self.rig.builder_profile} sets {misplaced}; these belong in the machine config"
+            )
+        unused = sorted(METADATA_FIELDS & fields.keys())
+        if unused:
+            raise ValueError(
+                f"packaged profile {self.rig.builder_profile} sets {unused}, which only metadata generation reads; "
+                "rig ops moves files and generates no metadata"
             )
         return fields
 

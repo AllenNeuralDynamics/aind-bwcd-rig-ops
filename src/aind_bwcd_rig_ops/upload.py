@@ -1,7 +1,7 @@
 """Upload submission, deliberately not performed here.
 
-This package stops once data is on the share and ``acquisition.json`` is
-written. Submission to the cloud is the transfer service's job, driven by its
+This package stops once a recording, and any metadata files that came with it,
+are in their session folder on the share. Submission to the cloud is the transfer service's job, driven by its
 own job-type presets, so a rig-side submitter would duplicate that policy and
 put its failures in front of an operator mid-session.
 """

@@ -8,14 +8,13 @@
 [![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
 [![Copier](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/copier-org/copier/master/img/badge/badge-grayscale-inverted-border.json)](https://github.com/copier-org/copier)
 
-`aind-bwcd-rig-ops` provides operator-facing commands for BWCD rigs. It knows
-which rig profile and local recording roots to use, then delegates session
-rendezvous, transfer layout, robocopy, partial metadata writes, and acquisition
-merge to `aind-acquisition-builder`.
+`aind-bwcd-rig-ops` moves recordings off BWCD rigs. Each rig copies its
+recording into a session folder on the stage share that both rigs agree on, in
+the layout the transfer service uploads. It generates no metadata and assumes
+none exists. `aind-acquisition-builder` does the session matching, layout and
+robocopy; this package knows which rig it is on and where its recordings are.
 
-The CLI rig names, such as `rig323-ephys`, are local operator aliases. The
-schema `instrument_id` is read from the rig's own `instrument.json`, so it
-always names a registered instrument version.
+The CLI rig names, such as `rig323-ephys`, are local operator aliases.
 
 Each rig is pinned to a logical computer id, such as `ND_Ephys.2-Ephys`, and
 the commands below detect the rig by asking the MPE computer registry at
@@ -35,26 +34,21 @@ uv sync
 
 ## Setting up a rig PC
 
-Each rig PC needs one machine config file, `rig.toml`, holding the paths that
-belong to that machine: its recording drives, its `instrument.json`, and for
-ephys its `rig_config.json` and insertions folder. The package holds only what
-every machine running the rig shares (stage share, timezone, rendezvous
-window), so changing a drive letter or swapping the instrument file needs no
-release.
+Each rig PC needs one machine config file, `rig.toml`, listing the folders its
+recordings are written under. The package holds only what every machine
+running the rig shares (stage share, timezone, matching window), so changing a
+drive letter needs no release.
 
 1. Copy the example for the rig from `examples/` to
    `C:\ProgramData\AIND\rig-ops\rig.toml` and correct its paths.
-2. Put the rig's current `instrument.json` where `instrument_json` points. The
-   acquisition takes its `instrument_id` from this file, so replace it whenever
-   a new instrument version is registered.
-3. Run `rig-ops preflight` until every line reads `OK`.
+2. Run `rig-ops preflight` until every line reads `OK`.
 
 To keep the file elsewhere, set `AIND_RIG_OPS_CONFIG` to its path, or pass
 `--config` to any command.
 
 ## CLI
 
-Check the machine config and every path a push depends on:
+Check the machine config, the recording folders, and that the stage share is reachable:
 
 ```bash
 uv run rig-ops preflight
@@ -66,7 +60,7 @@ List recordings, newest first and numbered from 1:
 uv run rig-ops recordings
 ```
 
-Push a recording into its staged session. `--recording` takes `latest` (the
+Copy a recording into its session folder on the stage share. `--recording` takes `latest` (the
 default), a number from `recordings`, a folder name, or a path:
 
 ```bash
@@ -80,15 +74,15 @@ recording lands, so `push` shows the folder it resolved to and asks before
 copying. `--yes` skips the question; naming the folder or using `--dry-run`
 never asks. Without a terminal to ask on, `push` refuses rather than guess.
 
-Inspect staged partial metadata and merge whatever partials are present:
+See which rigs have pushed into the session a recording joins, and which
+metadata files are already there:
 
 ```bash
 uv run rig-ops status --subject 786867
-uv run rig-ops finalize --subject 786867
 ```
 
-This package stops at the staged session and its `acquisition.json`. Upload is
-the transfer service's job, from the stage share.
+This package stops once the files are in the session folder. Upload is the
+transfer service's job, from the stage share.
 
 ## Development
 

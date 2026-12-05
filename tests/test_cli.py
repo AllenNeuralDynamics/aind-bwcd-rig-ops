@@ -33,7 +33,6 @@ def pushed(monkeypatch) -> list[str]:
     class Result:
         session_dir = Path("session")
         plan_text = "plan"
-        partial_path = None
 
     def fake_push(context: Any, candidate: Any, **kwargs: Any) -> Result:
         names.append(candidate.name)
@@ -143,3 +142,18 @@ def test_main_reports_a_missing_machine_config_without_a_traceback(tmp_path, cap
 
     assert exc_info.value.code == 2
     assert capsys.readouterr().err.startswith("error: no machine config at")
+
+
+def test_status_shows_what_has_landed_and_what_it_waits_for(monkeypatch, make_context, tmp_path, capsys):
+    (tmp_path / "recordings" / "786867_2026-07-08_10-12-00").mkdir(parents=True)
+    context = make_context("ecephys", stage=tmp_path / "stage")
+    session_dir = tmp_path / "stage" / "ecephys_786867_2026-07-08_10-12-00"
+    (session_dir / "behavior").mkdir(parents=True)
+    monkeypatch.setattr(cli, "load_context", lambda rig, config: context)
+
+    assert cli.Status(subject="786867").run() == 0
+
+    out = capsys.readouterr().out
+    assert "Landed: behavior" in out
+    assert "Waiting for: ecephys" in out
+    assert "Metadata files: none" in out
