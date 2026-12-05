@@ -3,7 +3,7 @@
 # before using this profile for production pushes.
 
 modality = "behavior"
-stage = '\\vast\bwcd\staging'
+stage = '\\allen\aind\stage\ephys\temp\for-upload'
 instrument_id = "323_EPHYS2_BEHAVIOR_PLACEHOLDER_YYYYMMDD_0"
 source_root = "D:/behavior"
 parser = "justframes"

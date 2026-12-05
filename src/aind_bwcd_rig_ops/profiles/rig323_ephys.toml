@@ -3,7 +3,7 @@
 # before using this profile for production pushes.
 
 modality = "ecephys"
-stage = '\\vast\bwcd\staging'
+stage = '\\allen\aind\stage\ephys\temp\for-upload'
 instrument_id = "323_EPHYS2_BEHAVIOR_PLACEHOLDER_YYYYMMDD_0"
 rig_config = "C:/metadata/rig_config.json"
 insertions_dir = "C:/metadata/insertions"
