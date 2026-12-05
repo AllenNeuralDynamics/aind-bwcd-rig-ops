@@ -107,6 +107,10 @@ class Push:
         )
         print(f"Session: {result.session_dir}")
         print(result.plan_text)
+        if result.metadata.conflicts:
+            # The data copied; exit nonzero so the refused metadata is not missed.
+            print("Some metadata files were not carried; see 'metadata NOT carried' above.", file=sys.stderr)
+            return 1
         return 0
 
 
@@ -148,7 +152,9 @@ class Status:
             print(f"  {status.message}")
         print(f"Landed: {', '.join(status.modalities) or 'nothing'}")
         print(f"Waiting for: {', '.join(status.missing_modalities) or 'nothing'}")
-        names = ", ".join(path.name for path in status.metadata_files)
+        names = ", ".join(
+            f"{item.name} ({item.generation or 'schema version unknown'})" for item in status.metadata_files
+        )
         print(f"Metadata files: {names or 'none'}")
         return 0
 

@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from aind_acquisition_builder.metadata import MetadataPlan
 
 from aind_bwcd_rig_ops import cli
 
@@ -33,6 +34,7 @@ def pushed(monkeypatch) -> list[str]:
     class Result:
         session_dir = Path("session")
         plan_text = "plan"
+        metadata = MetadataPlan()
 
     def fake_push(context: Any, candidate: Any, **kwargs: Any) -> Result:
         names.append(candidate.name)
@@ -157,3 +159,28 @@ def test_status_shows_what_has_landed_and_what_it_waits_for(monkeypatch, make_co
     assert "Landed: behavior" in out
     assert "Waiting for: ecephys" in out
     assert "Metadata files: none" in out
+
+
+def test_status_names_each_metadata_file_with_its_schema_generation(monkeypatch, make_context, tmp_path, capsys):
+    (tmp_path / "recordings" / "786867_2026-07-08_10-12-00").mkdir(parents=True)
+    context = make_context("ecephys", stage=tmp_path / "stage")
+    session_dir = tmp_path / "stage" / "ecephys_786867_2026-07-08_10-12-00"
+    session_dir.mkdir(parents=True)
+    (session_dir / "session.json").write_text('{"schema_version": "1.0.4"}')
+    monkeypatch.setattr(cli, "load_context", lambda rig, config: context)
+
+    cli.Status(subject="786867").run()
+
+    assert "Metadata files: session.json (v1)" in capsys.readouterr().out
+
+
+def test_push_exits_nonzero_when_metadata_was_refused(two_recordings, monkeypatch, capsys):
+    class Result:
+        session_dir = Path("session")
+        plan_text = "metadata NOT carried: subject.json differs"
+        metadata = MetadataPlan(conflicts=("subject.json differs",))
+
+    monkeypatch.setattr(cli, "push_rig_recording", lambda context, candidate, **kwargs: Result())
+
+    assert cli.Push(subject="786867", yes=True).run() == 1
+    assert "not carried" in capsys.readouterr().err

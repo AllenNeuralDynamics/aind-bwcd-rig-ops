@@ -17,14 +17,15 @@ def test_status_lists_landed_modalities_and_whatever_metadata_is_there(make_cont
     context, candidate = _context(make_context, tmp_path)
     session_dir = tmp_path / "stage" / SESSION
     (session_dir / "ecephys").mkdir(parents=True)
-    (session_dir / "subject.json").write_text("{}")
+    (session_dir / "subject.json").write_text('{"schema_version": "2.0.0"}')
+    (session_dir / "partial_ecephys.json").write_text("{}")
 
     status = get_session_status(context, candidate, subject_id="786867")
 
     assert status.session_dir == session_dir
     assert status.modalities == ("ecephys",)
     assert status.missing_modalities == ("behavior",)
-    assert status.metadata_files == (session_dir / "subject.json",)
+    assert [(item.name, item.generation) for item in status.metadata_files] == [("subject.json", "v2")]
 
 
 def test_status_before_any_push_names_the_session_it_would_create(make_context, tmp_path):

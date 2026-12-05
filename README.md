@@ -69,13 +69,19 @@ uv run rig-ops push --subject 786867 --recording 2
 uv run rig-ops push --subject 786867 --recording 786867_2026-12-03_10-12-00
 ```
 
+Any core metadata file already in the recording folder (`subject.json`,
+`session.json`, `acquisition.json`, ...; v1 or v2) is carried to the session
+folder's top level. A file is never written over a different one already
+there, and v1 and v2 files are never mixed in one session; `push` lists any it
+refused and exits 1, after copying the data.
+
 A number or `latest` names a place in the list, which moves when a new
 recording lands, so `push` shows the folder it resolved to and asks before
 copying. `--yes` skips the question; naming the folder or using `--dry-run`
 never asks. Without a terminal to ask on, `push` refuses rather than guess.
 
 See which rigs have pushed into the session a recording joins, and which
-metadata files are already there:
+metadata files are already there, each with its schema generation:
 
 ```bash
 uv run rig-ops status --subject 786867
