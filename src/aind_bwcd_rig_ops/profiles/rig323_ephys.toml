@@ -1,12 +1,9 @@
-# Placeholder Rig 323 ecephys profile.
-# Replace paths and instrument_id with the deployed Instrument.instrument_id
-# before using this profile for production pushes.
+# Rig 323 ecephys settings shared by every machine running this rig.
+# Recording roots, instrument.json, and other local paths come from the
+# machine config (see the README), never from here.
 
 modality = "ecephys"
 stage = '\\allen\aind\stage\ephys\temp\for-upload'
-instrument_id = "323_EPHYS2_BEHAVIOR_PLACEHOLDER_YYYYMMDD_0"
-rig_config = "C:/metadata/rig_config.json"
-insertions_dir = "C:/metadata/insertions"
 merge_into_ecephys = true
 
 # Zone used to interpret naive recording-folder timestamps (no Z/offset),
@@ -22,11 +19,3 @@ source_timezone = "America/Los_Angeles"
 # session of the same subject match.
 peer_lead_minutes = 240
 peer_lag_minutes = 10
-
-[[source_roots]]
-name = "recording_drive_d"
-path = "D:/ecephys"
-
-[[source_roots]]
-name = "recording_drive_e"
-path = "E:/ecephys"

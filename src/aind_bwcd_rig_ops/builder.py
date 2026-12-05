@@ -4,29 +4,26 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from aind_acquisition_builder.profiles import load_profile
 from aind_acquisition_builder.push import PushResult, push_recording
 
-from aind_bwcd_rig_ops.discovery import resolve_recording
-from aind_bwcd_rig_ops.rigs import RigDefinition
+from aind_bwcd_rig_ops.context import RigContext
+from aind_bwcd_rig_ops.discovery import RecordingCandidate
 
 
 def push_rig_recording(
-    rig: RigDefinition,
+    context: RigContext,
+    candidate: RecordingCandidate,
     *,
     subject_id: str,
-    recording: str,
     dry_run: bool = False,
     start_time: str | None = None,
     peer_lead_minutes: float | None = None,
     peer_lag_minutes: float | None = None,
     insertions: Path | None = None,
 ) -> PushResult:
-    """Push one rig recording through ``aind-acquisition-builder``."""
-    profile = load_profile(rig.builder_profile)
-    candidate = resolve_recording(rig, recording)
+    """Push an already-chosen recording, so what was confirmed is what gets copied even if a newer one appears."""
     return push_recording(
-        profile,
+        context.builder_profile(),
         subject_id=subject_id,
         recording=candidate.name,
         start_time=start_time,

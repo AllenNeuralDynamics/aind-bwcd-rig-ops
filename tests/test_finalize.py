@@ -4,22 +4,11 @@ from pathlib import Path
 from typing import Any
 
 from aind_bwcd_rig_ops import finalize
+from aind_bwcd_rig_ops.discovery import resolve_recording
 from aind_bwcd_rig_ops.finalize import finalize_session, get_session_status
-from aind_bwcd_rig_ops.rigs import RigDefinition
 
 
-def _behavior_profile(path: Path, *, stage: Path, source_root: Path) -> None:
-    path.write_text(
-        f"""
-modality = "behavior"
-stage = "{stage.as_posix()}"
-instrument_id = "TEST_INSTRUMENT"
-source_root = "{source_root.as_posix()}"
-""".strip()
-    )
-
-
-def test_status_reports_present_partials_and_missing_modalities(tmp_path):
+def test_status_reports_present_partials_and_missing_modalities(make_context, tmp_path):
     stage = tmp_path / "stage"
     source_root = tmp_path / "source"
     recording_name = "786867_2026-07-08_10-12-00"
@@ -28,11 +17,10 @@ def test_status_reports_present_partials_and_missing_modalities(tmp_path):
     session_dir.mkdir(parents=True)
     partial = session_dir / "partial_ecephys.json"
     partial.write_text("{}")
-    profile = tmp_path / "profile.toml"
-    _behavior_profile(profile, stage=stage, source_root=source_root)
-    rig = RigDefinition("test", "behavior", profile, (source_root,))
+    context = make_context("behavior", [source_root], stage=stage)
+    candidate = resolve_recording(context, "latest")
 
-    status = get_session_status(rig, subject_id="786867", recording="latest")
+    status = get_session_status(context, candidate, subject_id="786867")
 
     assert status.session_dir == session_dir
     assert status.partials == (partial,)
@@ -40,7 +28,7 @@ def test_status_reports_present_partials_and_missing_modalities(tmp_path):
     assert status.missing_modalities == ("behavior",)
 
 
-def test_finalize_merges_available_partials(monkeypatch, tmp_path):
+def test_finalize_merges_available_partials(monkeypatch, make_context, tmp_path):
     stage = tmp_path / "stage"
     source_root = tmp_path / "source"
     recording_name = "786867_2026-07-08_10-12-00"
@@ -48,9 +36,8 @@ def test_finalize_merges_available_partials(monkeypatch, tmp_path):
     session_dir = stage / "ecephys_786867_2026-07-08_10-12-00"
     session_dir.mkdir(parents=True)
     (session_dir / "partial_ecephys.json").write_text("{}")
-    profile = tmp_path / "profile.toml"
-    _behavior_profile(profile, stage=stage, source_root=source_root)
-    rig = RigDefinition("test", "behavior", profile, (source_root,))
+    context = make_context("behavior", [source_root], stage=stage)
+    candidate = resolve_recording(context, "latest")
     captured: dict[str, Any] = {}
 
     def fake_read_partials(path: Path) -> list[str]:
@@ -72,9 +59,9 @@ def test_finalize_merges_available_partials(monkeypatch, tmp_path):
     monkeypatch.setattr(finalize, "write_acquisition", fake_write_acquisition)
 
     out = finalize_session(
-        rig,
+        context,
+        candidate,
         subject_id="786867",
-        recording="latest",
         acquisition_type="Ephys + Behavior",
     )
 

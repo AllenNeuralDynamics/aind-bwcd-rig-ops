@@ -5,7 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from aind_bwcd_rig_ops.context import RigContext
 from aind_bwcd_rig_ops.discovery import list_recordings
+from aind_bwcd_rig_ops.machine import load_machine_config, read_instrument_id
 from aind_bwcd_rig_ops.rigs import RigDefinition
 
 
@@ -18,24 +20,46 @@ class CheckResult:
     message: str
 
 
-def run_preflight(rig: RigDefinition) -> tuple[CheckResult, ...]:
-    """Run local path and configuration checks for a rig."""
+def run_preflight(rig: RigDefinition, config: Path) -> tuple[CheckResult, ...]:
+    """Check everything a push from this machine depends on, reporting each failure instead of stopping at the first."""
     results: list[CheckResult] = [
+        CheckResult("rig", True, f"{rig.name} ({rig.modality}, computer {rig.computer_id or 'unregistered'})"),
         _path_check("builder profile", rig.builder_profile, expected_kind="file"),
     ]
 
-    for root in rig.recording_roots:
-        results.append(_path_check("recording root", root, expected_kind="directory"))
+    try:
+        machine = load_machine_config(config)
+    except (FileNotFoundError, ValueError) as exc:
+        results.append(CheckResult("machine config", False, str(exc)))
+        return tuple(results)
+    results.append(CheckResult("machine config", True, f"loaded: {config}"))
 
-    for path in rig.expected_paths:
-        results.append(_path_check("expected path", path))
+    for root in machine.recording_roots:
+        results.append(_path_check(f"recording root {root.name}", root.path, expected_kind="directory"))
 
-    recordings = list_recordings(rig)
-    if recordings:
-        results.append(CheckResult("recordings", True, f"found {len(recordings)} recording(s)"))
+    try:
+        instrument_id = read_instrument_id(machine.instrument_json)
+    except ValueError as exc:
+        results.append(CheckResult("instrument", False, str(exc)))
     else:
-        results.append(CheckResult("recordings", True, "WARNING: no recordings found"))
+        results.append(CheckResult("instrument", True, f"{instrument_id} from {machine.instrument_json}"))
 
+    if machine.rig_config is not None:
+        results.append(_path_check("rig config", machine.rig_config, expected_kind="file"))
+    if machine.insertions_dir is not None:
+        results.append(_path_check("insertions", machine.insertions_dir, expected_kind="directory"))
+
+    context = RigContext(rig=rig, machine=machine)
+    try:
+        context.builder_profile()
+    except (OSError, ValueError) as exc:
+        results.append(CheckResult("builder profile assembly", False, str(exc)))
+    else:
+        results.append(CheckResult("builder profile assembly", True, "packaged settings and machine paths combine"))
+
+    recordings = list_recordings(context)
+    message = f"found {len(recordings)} recording(s)" if recordings else "WARNING: no recordings found"
+    results.append(CheckResult("recordings", True, message))
     return tuple(results)
 
 

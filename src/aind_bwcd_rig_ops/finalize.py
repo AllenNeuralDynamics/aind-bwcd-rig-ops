@@ -7,12 +7,11 @@ from pathlib import Path
 
 from aind_acquisition_builder.io import ACQUISITION_FILENAME, PARTIAL_GLOB, read_partials, write_acquisition
 from aind_acquisition_builder.merge import merge_acquisition
-from aind_acquisition_builder.profiles import load_profile
 from aind_acquisition_builder.push import parse_start_time
 from aind_acquisition_builder.rendezvous import preview_session_dir
 
-from aind_bwcd_rig_ops.discovery import resolve_recording
-from aind_bwcd_rig_ops.rigs import RigDefinition
+from aind_bwcd_rig_ops.context import RigContext
+from aind_bwcd_rig_ops.discovery import RecordingCandidate
 
 
 @dataclass(frozen=True)
@@ -27,19 +26,19 @@ class SessionStatus:
 
 
 def get_session_status(
-    rig: RigDefinition,
+    context: RigContext,
+    candidate: RecordingCandidate,
     *,
     subject_id: str,
-    recording: str,
     start_time: str | None = None,
     peer_lead_minutes: float | None = None,
     peer_lag_minutes: float | None = None,
 ) -> SessionStatus:
     """Resolve the expected session directory and summarize its metadata files."""
     session_dir, message = _preview_session_dir(
-        rig,
+        context,
+        candidate,
         subject_id=subject_id,
-        recording=recording,
         start_time=start_time,
         peer_lead_minutes=peer_lead_minutes,
         peer_lag_minutes=peer_lag_minutes,
@@ -49,7 +48,7 @@ def get_session_status(
             session_dir=None,
             partials=(),
             acquisition_json=None,
-            missing_modalities=tuple(rig.expected_partial_modalities),
+            missing_modalities=tuple(context.rig.expected_partial_modalities),
             message=message,
         )
 
@@ -58,7 +57,7 @@ def get_session_status(
     present_acquisition = acquisition_json if acquisition_json.exists() else None
     missing = tuple(
         modality
-        for modality in rig.expected_partial_modalities
+        for modality in context.rig.expected_partial_modalities
         if not (session_dir / f"partial_{modality}.json").exists()
     )
 
@@ -72,10 +71,10 @@ def get_session_status(
 
 
 def finalize_session(
-    rig: RigDefinition,
+    context: RigContext,
+    candidate: RecordingCandidate,
     *,
     subject_id: str,
-    recording: str,
     acquisition_type: str,
     start_time: str | None = None,
     peer_lead_minutes: float | None = None,
@@ -83,9 +82,9 @@ def finalize_session(
 ) -> Path:
     """Merge available partial metadata files into ``acquisition.json``."""
     status = get_session_status(
-        rig,
+        context,
+        candidate,
         subject_id=subject_id,
-        recording=recording,
         start_time=start_time,
         peer_lead_minutes=peer_lead_minutes,
         peer_lag_minutes=peer_lag_minutes,
@@ -104,16 +103,15 @@ def finalize_session(
 
 
 def _preview_session_dir(
-    rig: RigDefinition,
+    context: RigContext,
+    candidate: RecordingCandidate,
     *,
     subject_id: str,
-    recording: str,
     start_time: str | None,
     peer_lead_minutes: float | None,
     peer_lag_minutes: float | None,
 ) -> tuple[Path | None, str | None]:
-    profile = load_profile(rig.builder_profile)
-    candidate = resolve_recording(rig, recording)
+    profile = context.builder_profile()
     try:
         resolved_start_time = parse_start_time(start_time, recording=candidate.name, subject_id=subject_id)
     except ValueError as exc:

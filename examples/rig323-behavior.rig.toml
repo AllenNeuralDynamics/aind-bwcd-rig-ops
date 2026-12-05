@@ -1,0 +1,11 @@
+# Machine config for the Rig 323 behavior PC (ND_Ephys.2-Beh).
+# Install as C:\ProgramData\AIND\rig-ops\rig.toml, then run `rig-ops preflight`.
+# Paths are examples: confirm each against the machine before pushing.
+
+# This rig's current instrument.json, a copy of the one the ephys PC uses.
+instrument_json = "C:/metadata/instrument.json"
+
+# A behavior rig records under exactly one root.
+[[recording_roots]]
+name = "behavior"
+path = "D:/behavior"

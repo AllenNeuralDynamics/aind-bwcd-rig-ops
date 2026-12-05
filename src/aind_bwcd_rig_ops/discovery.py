@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from aind_bwcd_rig_ops.rigs import RigDefinition
+from aind_bwcd_rig_ops.context import RigContext
 
 
 @dataclass(frozen=True)
@@ -23,14 +23,14 @@ class RecordingCandidate:
     paths: tuple[Path, ...] = ()
 
 
-def list_recordings(rig: RigDefinition) -> list[RecordingCandidate]:
+def list_recordings(context: RigContext) -> list[RecordingCandidate]:
     """List recording folders newest first, deduplicated by folder name."""
     grouped: dict[str, list[Path]] = {}
 
-    for root in rig.recording_roots:
+    for root in context.recording_roots:
         if not root.exists():
             continue
-        for pattern in rig.recording_globs:
+        for pattern in context.rig.recording_globs:
             for path in root.glob(pattern):
                 if path.is_dir():
                     grouped.setdefault(path.name, []).append(path)
@@ -39,13 +39,25 @@ def list_recordings(rig: RigDefinition) -> list[RecordingCandidate]:
     return sorted(candidates, key=lambda candidate: (candidate.modified_at, candidate.name), reverse=True)
 
 
-def resolve_recording(rig: RigDefinition, selector: str) -> RecordingCandidate:
-    """Resolve ``latest``, a folder name, or an existing path to a recording."""
-    if selector == "latest":
-        recordings = list_recordings(rig)
+def is_positional(selector: str) -> bool:
+    """Whether *selector* picks a recording by where it sits in the list, which shifts as recordings arrive."""
+    return selector == "latest" or selector.isdecimal()
+
+
+def resolve_recording(context: RigContext, selector: str) -> RecordingCandidate:
+    """Resolve ``latest``, a list position, a folder name, or an existing path to a recording.
+
+    A position counts from 1 in the newest-first order :func:`list_recordings` returns, so ``1`` is ``latest``.
+    """
+    rig = context.rig
+    if is_positional(selector):
+        recordings = list_recordings(context)
         if not recordings:
             raise FileNotFoundError(f"no recordings found for rig {rig.name!r}")
-        return recordings[0]
+        position = 1 if selector == "latest" else int(selector)
+        if not 1 <= position <= len(recordings):
+            raise ValueError(f"recording position {position} is out of range; there are {len(recordings)} recordings")
+        return recordings[position - 1]
 
     selected_path = Path(selector).expanduser()
     if selected_path.exists():
@@ -53,7 +65,7 @@ def resolve_recording(rig: RigDefinition, selector: str) -> RecordingCandidate:
             raise NotADirectoryError(f"recording path is not a directory: {selected_path}")
         return _candidate_from_paths(selected_path.name, (selected_path,))
 
-    matches = tuple(root / selector for root in rig.recording_roots if (root / selector).is_dir())
+    matches = tuple(root / selector for root in context.recording_roots if (root / selector).is_dir())
     if matches:
         return _candidate_from_paths(selector, matches)
 

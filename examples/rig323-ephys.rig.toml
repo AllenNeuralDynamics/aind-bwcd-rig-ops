@@ -1,0 +1,19 @@
+# Machine config for the Rig 323 ephys PC (ND_Ephys.2-Ephys).
+# Install as C:\ProgramData\AIND\rig-ops\rig.toml, then run `rig-ops preflight`.
+# Paths are examples: confirm each against the machine before pushing.
+
+# This rig's current instrument.json. Replace it whenever a new instrument
+# version is registered; the acquisition takes its instrument_id from here.
+instrument_json = "C:/metadata/instrument.json"
+rig_config = "C:/metadata/rig_config.json"
+insertions_dir = "C:/metadata/insertions"
+
+# One entry per folder Open Ephys records under. The name labels the copy of a
+# recording found under that root when the same folder exists on several drives.
+[[recording_roots]]
+name = "recording_drive_d"
+path = "D:/ecephys"
+
+[[recording_roots]]
+name = "recording_drive_e"
+path = "E:/ecephys"

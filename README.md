@@ -14,8 +14,8 @@ rendezvous, transfer layout, robocopy, partial metadata writes, and acquisition
 merge to `aind-acquisition-builder`.
 
 The CLI rig names, such as `rig323-ephys`, are local operator aliases. The
-schema `instrument_id` lives in the builder profile and should match
-`Instrument.instrument_id` from `aind-data-schema`.
+schema `instrument_id` is read from the rig's own `instrument.json`, so it
+always names a registered instrument version.
 
 Each rig is pinned to a logical computer id, such as `ND_Ephys.2-Ephys`, and
 the commands below detect the rig by asking the MPE computer registry at
@@ -33,41 +33,62 @@ To develop the code, run:
 uv sync
 ```
 
-The packaged Rig 323 profiles currently contain obvious placeholder paths and
-an obvious placeholder `instrument_id`. Replace them before running production
-pushes.
+## Setting up a rig PC
+
+Each rig PC needs one machine config file, `rig.toml`, holding the paths that
+belong to that machine: its recording drives, its `instrument.json`, and for
+ephys its `rig_config.json` and insertions folder. The package holds only what
+every machine running the rig shares (stage share, timezone, rendezvous
+window), so changing a drive letter or swapping the instrument file needs no
+release.
+
+1. Copy the example for the rig from `examples/` to
+   `C:\ProgramData\AIND\rig-ops\rig.toml` and correct its paths.
+2. Put the rig's current `instrument.json` where `instrument_json` points. The
+   acquisition takes its `instrument_id` from this file, so replace it whenever
+   a new instrument version is registered.
+3. Run `rig-ops preflight` until every line reads `OK`.
+
+To keep the file elsewhere, set `AIND_RIG_OPS_CONFIG` to its path, or pass
+`--config` to any command.
 
 ## CLI
 
-Run a local preflight:
+Check the machine config and every path a push depends on:
 
 ```bash
 uv run rig-ops preflight
 ```
 
-List recent recordings:
+List recordings, newest first and numbered from 1:
 
 ```bash
 uv run rig-ops recordings
 ```
 
-Push a recording through `aind-acquisition-builder`:
+Push a recording into its staged session. `--recording` takes `latest` (the
+default), a number from `recordings`, a folder name, or a path:
 
 ```bash
-uv run rig-ops push --subject 786867 --recording latest --dry-run
-uv run rig-ops push --rig rig323-behavior --subject 786867 --recording latest
+uv run rig-ops push --subject 786867 --dry-run
+uv run rig-ops push --subject 786867 --recording 2
+uv run rig-ops push --subject 786867 --recording 786867_2026-12-03_10-12-00
 ```
+
+A number or `latest` names a place in the list, which moves when a new
+recording lands, so `push` shows the folder it resolved to and asks before
+copying. `--yes` skips the question; naming the folder or using `--dry-run`
+never asks. Without a terminal to ask on, `push` refuses rather than guess.
 
 Inspect staged partial metadata and merge whatever partials are present:
 
 ```bash
-uv run rig-ops status --subject 786867 --recording latest
-uv run rig-ops finalize --subject 786867 --recording latest
+uv run rig-ops status --subject 786867
+uv run rig-ops finalize --subject 786867
 ```
 
-Upload submission is not implemented in this package yet. Upload policy belongs
-above asset construction; copy, layout, partial metadata, and merge remain in
-`aind-acquisition-builder`.
+This package stops at the staged session and its `acquisition.json`. Upload is
+the transfer service's job, from the stage share.
 
 ## Development
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -10,8 +11,10 @@ from typing import Any, cast
 import tyro
 
 from aind_bwcd_rig_ops.builder import push_rig_recording
-from aind_bwcd_rig_ops.discovery import list_recordings, resolve_recording
+from aind_bwcd_rig_ops.context import load_context
+from aind_bwcd_rig_ops.discovery import RecordingCandidate, is_positional, list_recordings, resolve_recording
 from aind_bwcd_rig_ops.finalize import finalize_session, get_session_status
+from aind_bwcd_rig_ops.machine import config_path
 from aind_bwcd_rig_ops.preflight import run_preflight
 from aind_bwcd_rig_ops.rigs import list_rigs, resolve_rig
 
@@ -29,16 +32,17 @@ class Rigs:
 
 @dataclass(frozen=True)
 class Preflight:
-    """Check local paths for one rig."""
+    """Check this machine's config and every path a push depends on."""
 
     warn_only: bool = False
     rig: str | None = None
     """Rig to act on; detected from this machine when omitted."""
+    config: Path | None = None
+    """Machine config file; defaults to $AIND_RIG_OPS_CONFIG, then the standard location."""
 
     def run(self) -> int:
         """Run the command."""
-        rig = resolve_rig(self.rig)
-        results = run_preflight(rig)
+        results = run_preflight(resolve_rig(self.rig), config_path(self.config))
         for result in results:
             prefix = "OK" if result.ok else "FAIL"
             print(f"{prefix} {result.name}: {result.message}")
@@ -49,19 +53,20 @@ class Preflight:
 
 @dataclass(frozen=True)
 class Recordings:
-    """List discovered recordings for one rig."""
+    """List recordings newest first, numbered for 'push --recording <number>'."""
 
     limit: int = 10
     rig: str | None = None
     """Rig to act on; detected from this machine when omitted."""
+    config: Path | None = None
+    """Machine config file; defaults to $AIND_RIG_OPS_CONFIG, then the standard location."""
 
     def run(self) -> int:
         """Run the command."""
-        rig = resolve_rig(self.rig)
-        recordings = list_recordings(rig)
-        for candidate in recordings[: self.limit]:
+        recordings = list_recordings(load_context(self.rig, self.config))
+        for position, candidate in enumerate(recordings[: self.limit], start=1):
             paths = ", ".join(str(path) for path in candidate.paths or (candidate.path,))
-            print(f"{candidate.modified_at.isoformat()}\t{candidate.name}\t{paths}")
+            print(f"{position:>3}\t{candidate.modified_at:%Y-%m-%d %H:%M}\t{candidate.name}\t{paths}")
         return 0
 
 
@@ -71,21 +76,31 @@ class Push:
 
     subject: str
     recording: str = "latest"
+    """'latest', a number from 'rig-ops recordings', a folder name, or a path."""
     dry_run: bool = False
+    yes: bool = False
+    """Skip the confirmation asked before pushing a recording picked by 'latest' or by number."""
     start_time: str | None = None
     peer_lead_minutes: float | None = None
     peer_lag_minutes: float | None = None
     insertions: Path | None = None
     rig: str | None = None
     """Rig to act on; detected from this machine when omitted."""
+    config: Path | None = None
+    """Machine config file; defaults to $AIND_RIG_OPS_CONFIG, then the standard location."""
 
     def run(self) -> int:
         """Run the command."""
-        rig = resolve_rig(self.rig)
+        context = load_context(self.rig, self.config)
+        candidate = resolve_recording(context, self.recording)
+        # A number or "latest" names a slot that moves when a recording lands, so show what it resolved to.
+        if is_positional(self.recording) and not (self.dry_run or self.yes) and not _confirm_push(candidate):
+            return 1
+
         result = push_rig_recording(
-            rig,
+            context,
+            candidate,
             subject_id=self.subject,
-            recording=self.recording,
             dry_run=self.dry_run,
             start_time=self.start_time,
             peer_lead_minutes=self.peer_lead_minutes,
@@ -105,25 +120,28 @@ class Status:
 
     subject: str
     recording: str = "latest"
+    """'latest', a number from 'rig-ops recordings', a folder name, or a path."""
     start_time: str | None = None
     peer_lead_minutes: float | None = None
     peer_lag_minutes: float | None = None
     rig: str | None = None
     """Rig to act on; detected from this machine when omitted."""
+    config: Path | None = None
+    """Machine config file; defaults to $AIND_RIG_OPS_CONFIG, then the standard location."""
 
     def run(self) -> int:
         """Run the command."""
-        rig = resolve_rig(self.rig)
-        candidate = resolve_recording(rig, self.recording)
+        context = load_context(self.rig, self.config)
+        candidate = resolve_recording(context, self.recording)
         status = get_session_status(
-            rig,
+            context,
+            candidate,
             subject_id=self.subject,
-            recording=self.recording,
             start_time=self.start_time,
             peer_lead_minutes=self.peer_lead_minutes,
             peer_lag_minutes=self.peer_lag_minutes,
         )
-        print(f"Rig: {rig.name}")
+        print(f"Rig: {context.rig.name}")
         print(f"Recording: {candidate.name}")
         if status.session_dir is None:
             print(f"Session: unknown ({status.message})")
@@ -149,20 +167,23 @@ class Finalize:
 
     subject: str
     recording: str = "latest"
+    """'latest', a number from 'rig-ops recordings', a folder name, or a path."""
     acquisition_type: str = "Ephys + Behavior"
     start_time: str | None = None
     peer_lead_minutes: float | None = None
     peer_lag_minutes: float | None = None
     rig: str | None = None
     """Rig to act on; detected from this machine when omitted."""
+    config: Path | None = None
+    """Machine config file; defaults to $AIND_RIG_OPS_CONFIG, then the standard location."""
 
     def run(self) -> int:
         """Run the command."""
-        rig = resolve_rig(self.rig)
+        context = load_context(self.rig, self.config)
         out = finalize_session(
-            rig,
+            context,
+            resolve_recording(context, self.recording),
             subject_id=self.subject,
-            recording=self.recording,
             acquisition_type=self.acquisition_type,
             start_time=self.start_time,
             peer_lead_minutes=self.peer_lead_minutes,
@@ -175,10 +196,29 @@ class Finalize:
 Command = Rigs | Preflight | Recordings | Push | Status | Finalize
 
 
+def _interactive() -> bool:
+    return sys.stdin.isatty()
+
+
+def _confirm_push(candidate: RecordingCandidate) -> bool:
+    print(f"Recording: {candidate.name}")
+    for path in candidate.paths or (candidate.path,):
+        print(f"  {path}")
+    print(f"Modified:  {candidate.modified_at:%Y-%m-%d %H:%M:%S}")
+    if not _interactive():
+        print("Not pushing: no terminal to confirm on. Pass --yes, or name the recording.", file=sys.stderr)
+        return False
+    return input("Push this recording? [y/N] ").strip().casefold() in {"y", "yes"}
+
+
 def main(argv: Sequence[str] | None = None) -> None:
     """CLI entry point."""
     command = tyro.cli(cast(Any, Command), args=argv)
-    code = command.run()
+    try:
+        code = command.run()
+    except (OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        raise SystemExit(2) from exc
     if code:
         raise SystemExit(code)
 

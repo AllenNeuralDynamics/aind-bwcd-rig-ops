@@ -1,24 +1,50 @@
 """Tests for local preflight checks."""
 
 from aind_bwcd_rig_ops.preflight import run_preflight
-from aind_bwcd_rig_ops.rigs import RigDefinition
 
 
-def test_preflight_reports_missing_builder_profile(tmp_path):
-    root = tmp_path / "root"
-    root.mkdir()
-    rig = RigDefinition("test", "behavior", tmp_path / "missing.toml", (root,))
-
-    results = run_preflight(rig)
-
-    assert any(result.name == "builder profile" and not result.ok for result in results)
+def _by_name(results):
+    return {result.name: result for result in results}
 
 
-def test_preflight_reports_missing_recording_roots(tmp_path):
-    profile = tmp_path / "profile.toml"
-    profile.write_text("modality = 'behavior'\n")
-    rig = RigDefinition("test", "behavior", profile, (tmp_path / "missing-root",))
+def test_preflight_passes_on_a_complete_machine(make_context, tmp_path):
+    (tmp_path / "recordings" / "rec").mkdir(parents=True)
+    context = make_context("ecephys")
 
-    results = run_preflight(rig)
+    results = _by_name(run_preflight(context.rig, context.machine.path))
 
-    assert any(result.name == "recording root" and not result.ok for result in results)
+    assert all(result.ok for result in results.values()), results
+    assert "323_EPHYS2-VR_20261204" in results["instrument"].message
+    assert results["recordings"].message == "found 1 recording(s)"
+
+
+def test_preflight_reports_a_missing_machine_config_and_stops(make_context, tmp_path):
+    context = make_context("behavior")
+
+    results = _by_name(run_preflight(context.rig, tmp_path / "absent.toml"))
+
+    assert not results["machine config"].ok
+    assert "recordings" not in results
+
+
+def test_preflight_reports_each_missing_path(make_context, tmp_path):
+    context = make_context("ecephys", [tmp_path / "missing-root"])
+    context.machine.instrument_json.unlink()
+    context.machine.rig_config.unlink()
+
+    results = _by_name(run_preflight(context.rig, context.machine.path))
+
+    assert not results["recording root root1"].ok
+    assert not results["instrument"].ok
+    assert not results["rig config"].ok
+    assert not results["builder profile assembly"].ok
+
+
+def test_preflight_reports_a_missing_builder_profile(make_context):
+    context = make_context("behavior")
+    context.rig.builder_profile.unlink()
+
+    results = _by_name(run_preflight(context.rig, context.machine.path))
+
+    assert not results["builder profile"].ok
+    assert not results["builder profile assembly"].ok

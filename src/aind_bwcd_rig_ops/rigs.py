@@ -16,13 +16,13 @@ _PROFILE_DIR = _PACKAGE_DIR / "profiles"
 
 @dataclass(frozen=True)
 class RigDefinition:
-    """Local rig facts needed to translate operator commands into builder calls."""
+    """What is fixed about a rig across the machines that run it."""
 
     name: str
     modality: Modality
     builder_profile: Path
-    recording_roots: tuple[Path, ...]
-    expected_paths: tuple[Path, ...] = ()
+    """Packaged settings shared by every machine running this rig; machine paths come from the machine config."""
+
     recording_globs: tuple[str, ...] = ("*",)
     expected_partial_modalities: tuple[Modality, ...] = ("ecephys", "behavior")
     computer_id: str | None = None
@@ -35,15 +35,12 @@ _RIGS: tuple[RigDefinition, ...] = (
         modality="ecephys",
         builder_profile=_PROFILE_DIR / "rig323_ephys.toml",
         computer_id="ND_Ephys.2-Ephys",
-        recording_roots=(Path("D:/ecephys"), Path("E:/ecephys")),
-        expected_paths=(Path("C:/metadata/rig_config.json"), Path("C:/metadata/insertions")),
     ),
     RigDefinition(
         name="rig323-behavior",
         modality="behavior",
         builder_profile=_PROFILE_DIR / "rig323_behavior.toml",
         computer_id="ND_Ephys.2-Beh",
-        recording_roots=(Path("D:/behavior"),),
     ),
 )
 
