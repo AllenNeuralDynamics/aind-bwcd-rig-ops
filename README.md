@@ -69,9 +69,10 @@ uv run rig-ops push --subject 786867 --recording 2
 uv run rig-ops push --subject 786867 --recording 786867_2026-12-03_10-12-00
 ```
 
-Any core metadata file already in the recording folder (`subject.json`,
-`session.json`, `acquisition.json`, ...; v1 or v2) is carried to the session
-folder's top level. A file is never written over a different one already
+Any core metadata file already in the recording folder's `metadata-dir/` or
+top level (`subject.json`, `session.json`, `acquisition.json`, ...; v1 or v2)
+is carried to the session folder's `metadata-dir/`, which is what the upload
+job's `metadata_dir` should point at. A file is never written over a different one already
 there, and v1 and v2 files are never mixed in one session; `push` lists any it
 refused and exits 1, after copying the data.
 

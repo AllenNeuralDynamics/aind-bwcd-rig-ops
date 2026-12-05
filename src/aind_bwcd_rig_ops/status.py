@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from aind_acquisition_builder.metadata import MetadataFile, find_metadata_files
+from aind_acquisition_builder.metadata import SESSION_METADATA_DIR, MetadataFile, find_metadata_files
 from aind_acquisition_builder.push import parse_start_time
 from aind_acquisition_builder.rendezvous import preview_session_dir
 
@@ -23,7 +23,7 @@ class SessionStatus:
 
     missing_modalities: tuple[str, ...]
     metadata_files: tuple[MetadataFile, ...]
-    """Core metadata files at the session top level, v1 or v2; nothing assumes any is present or complete."""
+    """Core metadata files in the session's ``metadata-dir/``, v1 or v2; nothing assumes any is present or complete."""
 
     message: str | None = None
 
@@ -55,10 +55,14 @@ def get_session_status(
     if not session_dir.is_dir():
         return SessionStatus(session_dir, (), expected, (), message="no rig has pushed this session yet")
 
-    present = tuple(sorted(path.name for path in session_dir.iterdir() if path.is_dir()))
+    present = tuple(
+        sorted(path.name for path in session_dir.iterdir() if path.is_dir() and path.name != SESSION_METADATA_DIR)
+    )
     return SessionStatus(
         session_dir=session_dir,
         modalities=present,
         missing_modalities=tuple(modality for modality in expected if modality not in present),
-        metadata_files=tuple(sorted(find_metadata_files([session_dir]), key=lambda item: item.name)),
+        metadata_files=tuple(
+            sorted(find_metadata_files([session_dir / SESSION_METADATA_DIR]), key=lambda item: item.name)
+        ),
     )

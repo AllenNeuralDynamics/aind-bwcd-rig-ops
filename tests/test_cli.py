@@ -165,8 +165,8 @@ def test_status_names_each_metadata_file_with_its_schema_generation(monkeypatch,
     (tmp_path / "recordings" / "786867_2026-07-08_10-12-00").mkdir(parents=True)
     context = make_context("ecephys", stage=tmp_path / "stage")
     session_dir = tmp_path / "stage" / "ecephys_786867_2026-07-08_10-12-00"
-    session_dir.mkdir(parents=True)
-    (session_dir / "session.json").write_text('{"schema_version": "1.0.4"}')
+    (session_dir / "metadata-dir").mkdir(parents=True)
+    (session_dir / "metadata-dir" / "session.json").write_text('{"schema_version": "1.0.4"}')
     monkeypatch.setattr(cli, "load_context", lambda rig, config: context)
 
     cli.Status(subject="786867").run()

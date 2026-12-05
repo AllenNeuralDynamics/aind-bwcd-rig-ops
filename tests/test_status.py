@@ -17,7 +17,8 @@ def test_status_lists_landed_modalities_and_whatever_metadata_is_there(make_cont
     context, candidate = _context(make_context, tmp_path)
     session_dir = tmp_path / "stage" / SESSION
     (session_dir / "ecephys").mkdir(parents=True)
-    (session_dir / "subject.json").write_text('{"schema_version": "2.0.0"}')
+    (session_dir / "metadata-dir").mkdir()
+    (session_dir / "metadata-dir" / "subject.json").write_text('{"schema_version": "2.0.0"}')
     (session_dir / "partial_ecephys.json").write_text("{}")
 
     status = get_session_status(context, candidate, subject_id="786867")
