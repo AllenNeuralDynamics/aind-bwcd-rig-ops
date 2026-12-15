@@ -24,59 +24,66 @@ package. Pass `--rig` to override detection, and off a rig it is required: an
 unrecognized machine raises rather than guessing a profile, since driving the
 ephys box with the behavior profile would stage the wrong modality.
 
-## Installation
-
-On a rig PC, with [uv](https://docs.astral.sh/uv/) installed, run
-[`scripts/deploy.ps1`](scripts/deploy.ps1). It installs or upgrades the
-`rig-ops` command for the current user, then runs `rig-ops preflight`; pass
-`-Version 0.2.0` to install a particular release. By hand:
-
-```powershell
-uv tool install --python 3.13 --upgrade aind-bwcd-rig-ops
-```
-
-Python 3.13, because aind-data-schema caps pydantic below the first release
-with Python 3.14 wheels.
-
-To develop the code, run `uv sync`. To work on `aind-acquisition-builder` at
-the same time, install a checkout of it over the released one with
-`uv pip install -e ../aind-acquisition-builder`.
-
 ## Setting up a rig PC
 
-Each rig PC needs one machine config file, `rig.toml`, listing the folders its
-recordings are written under. The package holds only what every machine
-running the rig shares (stage share, timezone, matching window), so changing a
-drive letter needs no release.
+Open PowerShell on the rig PC and run:
 
-1. Copy the example for the rig from `examples/` to
-   `C:\ProgramData\AIND\rig-ops\rig.toml` and correct its paths.
-2. Run `rig-ops preflight` until every line reads `OK`.
+```powershell
+irm https://raw.githubusercontent.com/AllenNeuralDynamics/aind-bwcd-rig-ops/main/scripts/deploy.ps1 | iex
+```
 
-To keep the file elsewhere, set `AIND_RIG_OPS_CONFIG` to its path, or pass
-`--config` to any command.
+This runs [`scripts/deploy.ps1`](scripts/deploy.ps1), which:
+
+1. installs [uv](https://docs.astral.sh/uv/) if it is missing;
+2. installs or upgrades the `rig-ops` command for the current user;
+3. on first setup, runs `rig-ops init` to write this rig's machine config to
+   `C:\ProgramData\AIND\rig-ops\rig.toml` and opens it in Notepad, so you can
+   correct the recording folders;
+4. runs `rig-ops preflight`, which checks the config, the recording folders and
+   the stage share, one `OK` or `FAIL` line each.
+
+Run the same line again to upgrade; it keeps the existing config. Open a new
+PowerShell window afterwards so `rig-ops` is on the PATH.
+
+`init` identifies the rig from the MPE computer registry. If it cannot, or to
+install a particular release, pass the rig name or version:
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/AllenNeuralDynamics/aind-bwcd-rig-ops/main/scripts/deploy.ps1))) -Rig rig323-ephys -Version 0.2.0
+```
+
+The machine config, `rig.toml`, lists the folders this PC's recordings are
+written under. The package holds only what every machine running the rig
+shares (stage share, timezone, matching window), so changing a drive letter
+needs no release: edit the file and rerun `rig-ops preflight` until every line
+reads `OK`. To keep the file elsewhere, set `AIND_RIG_OPS_CONFIG` to its path,
+or pass `--config` to any command.
+
+By hand, the install is `uv tool install --python 3.13 --upgrade aind-bwcd-rig-ops`
+followed by `rig-ops init`. Python 3.13, because aind-data-schema caps pydantic
+below the first release with Python 3.14 wheels.
 
 ## CLI
 
 Check the machine config, the recording folders, and that the stage share is reachable:
 
-```bash
-uv run rig-ops preflight
+```powershell
+rig-ops preflight
 ```
 
 List recordings, newest first and numbered from 1:
 
-```bash
-uv run rig-ops recordings
+```powershell
+rig-ops recordings
 ```
 
 Copy a recording into its session folder on the stage share. `--recording` takes `latest` (the
 default), a number from `recordings`, a folder name, or a path:
 
-```bash
-uv run rig-ops push --subject 786867 --dry-run
-uv run rig-ops push --subject 786867 --recording 2
-uv run rig-ops push --subject 786867 --recording 786867_2026-12-03_10-12-00
+```powershell
+rig-ops push --subject 786867 --dry-run
+rig-ops push --subject 786867 --recording 2
+rig-ops push --subject 786867 --recording 786867_2026-12-03_10-12-00
 ```
 
 Any core metadata file already in the recording folder's `metadata-dir/` or
@@ -94,14 +101,18 @@ never asks. Without a terminal to ask on, `push` refuses rather than guess.
 See which rigs have pushed into the session a recording joins, and which
 metadata files are already there, each with its schema generation:
 
-```bash
-uv run rig-ops status --subject 786867
+```powershell
+rig-ops status --subject 786867
 ```
 
 This package stops once the files are in the session folder. Upload is the
 transfer service's job, from the stage share.
 
 ## Development
+
+Run `uv sync`, then prefix commands with `uv run` (`uv run rig-ops preflight --rig rig323-ephys`). To work
+on `aind-acquisition-builder` at the same time, install a checkout of it over the released one with
+`uv pip install -e ../aind-acquisition-builder`.
 
 Please test your changes using the full linting and testing suite:
 

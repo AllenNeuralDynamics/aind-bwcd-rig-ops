@@ -1,6 +1,6 @@
 # Machine config for the Rig 323 ephys PC (ND_Ephys.2-Ephys).
-# Install as C:\ProgramData\AIND\rig-ops\rig.toml, then run `rig-ops preflight`.
-# Paths are examples: confirm each against the machine before pushing.
+# `rig-ops init` writes this to C:\ProgramData\AIND\rig-ops\rig.toml; then run `rig-ops preflight`.
+# The paths are examples: correct each one for this machine before pushing.
 
 # One entry per folder Open Ephys records under. The name labels the copy of a
 # recording found under that root when the same folder exists on several drives.

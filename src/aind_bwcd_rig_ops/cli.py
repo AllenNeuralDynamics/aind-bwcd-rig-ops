@@ -13,7 +13,7 @@ import tyro
 from aind_bwcd_rig_ops.builder import push_rig_recording
 from aind_bwcd_rig_ops.context import load_context
 from aind_bwcd_rig_ops.discovery import RecordingCandidate, is_positional, list_recordings, resolve_recording
-from aind_bwcd_rig_ops.machine import config_path
+from aind_bwcd_rig_ops.machine import config_path, install_template
 from aind_bwcd_rig_ops.preflight import run_preflight
 from aind_bwcd_rig_ops.rigs import list_rigs, resolve_rig
 from aind_bwcd_rig_ops.status import get_session_status
@@ -27,6 +27,26 @@ class Rigs:
         """Run the command."""
         for rig in list_rigs():
             print(f"{rig.name}\t{rig.modality}\t{rig.computer_id or '-'}\t{rig.builder_profile}")
+        return 0
+
+
+@dataclass(frozen=True)
+class Init:
+    """Write this rig's example machine config, to be corrected before the first push."""
+
+    rig: str | None = None
+    """Rig to act on; detected from this machine when omitted."""
+    config: Path | None = None
+    """Machine config file; defaults to $AIND_RIG_OPS_CONFIG, then the standard location."""
+
+    def run(self) -> int:
+        """Run the command."""
+        rig = resolve_rig(self.rig)
+        if rig.machine_config_template is None:
+            raise ValueError(f"rig {rig.name} has no example machine config; write one by hand (see the README)")
+        path = install_template(rig.machine_config_template, config_path(self.config))
+        print(f"Wrote the {rig.name} machine config to {path}")
+        print("Correct its recording folders for this machine, then run: rig-ops preflight")
         return 0
 
 
@@ -159,7 +179,7 @@ class Status:
         return 0
 
 
-Command = Rigs | Preflight | Recordings | Push | Status
+Command = Rigs | Init | Preflight | Recordings | Push | Status
 
 
 def _interactive() -> bool:

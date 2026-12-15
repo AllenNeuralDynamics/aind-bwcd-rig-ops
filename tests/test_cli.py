@@ -184,3 +184,21 @@ def test_push_exits_nonzero_when_metadata_was_refused(two_recordings, monkeypatc
 
     assert cli.Push(subject="786867", yes=True).run() == 1
     assert "not carried" in capsys.readouterr().err
+
+
+def test_init_writes_the_rig_example_and_refuses_to_overwrite(tmp_path, capsys):
+    config = tmp_path / "AIND" / "rig-ops" / "rig.toml"
+
+    cli.main(["init", "--rig", "rig323-ephys", "--config", str(config)])
+
+    template = cli.resolve_rig("rig323-ephys").machine_config_template
+    assert template is not None
+    assert config.read_text() == template.read_text()
+    assert "rig-ops preflight" in capsys.readouterr().out
+
+    config.write_text("edited")
+    with pytest.raises(SystemExit) as exc_info:
+        cli.main(["init", "--rig", "rig323-ephys", "--config", str(config)])
+    assert exc_info.value.code == 2
+    assert "already exists" in capsys.readouterr().err
+    assert config.read_text() == "edited"

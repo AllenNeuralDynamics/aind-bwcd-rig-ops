@@ -12,6 +12,7 @@ Modality = Literal["ecephys", "behavior"]
 
 _PACKAGE_DIR = Path(__file__).resolve().parent
 _PROFILE_DIR = _PACKAGE_DIR / "profiles"
+_MACHINE_CONFIG_DIR = _PACKAGE_DIR / "machine_configs"
 
 
 @dataclass(frozen=True)
@@ -28,6 +29,8 @@ class RigDefinition:
     """Modality folders a complete session holds once every rig has pushed."""
     computer_id: str | None = None
     """Logical registry id of the machine this rig runs on, e.g. ``ND_Ephys.2-Ephys``."""
+    machine_config_template: Path | None = None
+    """Example machine config that ``rig-ops init`` installs; its paths still need checking on the machine."""
 
 
 _RIGS: tuple[RigDefinition, ...] = (
@@ -35,12 +38,14 @@ _RIGS: tuple[RigDefinition, ...] = (
         name="rig323-ephys",
         modality="ecephys",
         builder_profile=_PROFILE_DIR / "rig323_ephys.toml",
+        machine_config_template=_MACHINE_CONFIG_DIR / "rig323_ephys.toml",
         computer_id="ND_Ephys.2-Ephys",
     ),
     RigDefinition(
         name="rig323-behavior",
         modality="behavior",
         builder_profile=_PROFILE_DIR / "rig323_behavior.toml",
+        machine_config_template=_MACHINE_CONFIG_DIR / "rig323_behavior.toml",
         computer_id="ND_Ephys.2-Beh",
     ),
 )

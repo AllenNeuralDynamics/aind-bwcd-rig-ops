@@ -1,8 +1,0 @@
-# Machine config for the Rig 323 behavior PC (ND_Ephys.2-Beh).
-# Install as C:\ProgramData\AIND\rig-ops\rig.toml, then run `rig-ops preflight`.
-# Paths are examples: confirm each against the machine before pushing.
-
-# A behavior rig records under exactly one root.
-[[recording_roots]]
-name = "behavior"
-path = "D:/behavior"

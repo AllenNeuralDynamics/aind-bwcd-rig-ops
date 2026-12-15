@@ -53,11 +53,20 @@ def config_path(explicit: Path | None = None) -> Path:
     return Path(from_env) if from_env else default_config_path()
 
 
+def install_template(template: Path, path: Path) -> Path:
+    """Copy *template* to *path*, refusing to replace a config that already exists."""
+    if path.exists():
+        raise FileExistsError(f"a machine config already exists at {path}; edit it, or delete it to start over")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(template.read_text())
+    return path
+
+
 def load_machine_config(path: Path) -> MachineConfig:
     """Read and validate a machine config file."""
     if not path.is_file():
         raise FileNotFoundError(
-            f"no machine config at {path}; create it (see the README) or point {CONFIG_ENV_VAR} or --config at one"
+            f"no machine config at {path}; run 'rig-ops init' to write one, or set {CONFIG_ENV_VAR} or --config"
         )
     try:
         data = tomllib.loads(path.read_text())

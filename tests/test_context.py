@@ -1,7 +1,5 @@
 """Tests for joining packaged rig settings with machine roots."""
 
-from pathlib import Path
-
 import pytest
 from aind_acquisition_builder.profiles import BehaviorProfile, EcephysProfile
 
@@ -55,12 +53,10 @@ def test_profile_modality_must_match_the_rig(make_context):
         RigContext(rig=ecephys_rig, machine=context.machine).builder_profile()
 
 
-@pytest.mark.parametrize(
-    ("rig_name", "example"),
-    [("rig323-ephys", "rig323-ephys.rig.toml"), ("rig323-behavior", "rig323-behavior.rig.toml")],
-)
-def test_packaged_rig323_profiles_assemble_with_the_example_machine_configs(rig_name, example):
-    config = Path(__file__).parents[1] / "examples" / example
+@pytest.mark.parametrize("rig_name", ["rig323-ephys", "rig323-behavior"])
+def test_packaged_rig323_profiles_assemble_with_the_example_machine_configs(rig_name):
+    config = get_rig(rig_name).machine_config_template
+    assert config is not None
 
     profile = RigContext(rig=get_rig(rig_name), machine=load_machine_config(config)).builder_profile()
 
@@ -69,7 +65,8 @@ def test_packaged_rig323_profiles_assemble_with_the_example_machine_configs(rig_
 
 
 def test_rig323_behavior_recordings_are_read_as_side_by_side_modality_folders():
-    config = Path(__file__).parents[1] / "examples" / "rig323-behavior.rig.toml"
+    config = get_rig("rig323-behavior").machine_config_template
+    assert config is not None
 
     profile = RigContext(rig=get_rig("rig323-behavior"), machine=load_machine_config(config)).builder_profile()
 

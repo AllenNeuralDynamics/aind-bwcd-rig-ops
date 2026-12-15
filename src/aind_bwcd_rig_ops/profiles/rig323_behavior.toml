@@ -1,5 +1,5 @@
 # Rig 323 behavior settings shared by every machine running this rig.
-# Recording roots come from the machine config (see the README), never
+# Recording roots come from the machine config (`rig-ops init`), never
 # from here. Rig ops moves files only; it generates no metadata.
 
 modality = "behavior"
