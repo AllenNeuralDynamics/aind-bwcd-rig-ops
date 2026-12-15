@@ -15,9 +15,6 @@ from aind_bwcd_rig_ops.rigs import RigDefinition, resolve_rig
 MACHINE_FIELDS = frozenset({"source_root", "source_roots"})
 """Builder profile fields that only the machine config may supply."""
 
-METADATA_FIELDS = frozenset({"instrument_id", "rig_config", "insertions", "insertions_dir", "parser"})
-"""Builder profile fields used only to generate metadata, which rig ops never does."""
-
 
 @dataclass(frozen=True)
 class RigContext:
@@ -47,7 +44,7 @@ class RigContext:
         return parse_profile(fields)
 
     def shared_settings(self) -> dict[str, Any]:
-        """Read the packaged profile, refusing machine paths and metadata-only fields."""
+        """Read the packaged profile, refusing machine paths."""
         fields = tomllib.loads(self.rig.builder_profile.read_text())
         if fields.get("modality") != self.rig.modality:
             raise ValueError(
@@ -58,12 +55,6 @@ class RigContext:
         if misplaced:
             raise ValueError(
                 f"packaged profile {self.rig.builder_profile} sets {misplaced}; these belong in the machine config"
-            )
-        unused = sorted(METADATA_FIELDS & fields.keys())
-        if unused:
-            raise ValueError(
-                f"packaged profile {self.rig.builder_profile} sets {unused}, which only metadata generation reads; "
-                "rig ops moves files and generates no metadata"
             )
         return fields
 

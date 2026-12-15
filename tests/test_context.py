@@ -16,7 +16,6 @@ def test_behavior_profile_takes_its_root_from_the_machine(make_context, tmp_path
     assert isinstance(profile, BehaviorProfile)
     assert profile.source_root == tmp_path / "beh"
     assert profile.stage == tmp_path / "stage"
-    assert profile.instrument_id is None
 
 
 def test_ecephys_profile_keeps_each_root_name(make_context, tmp_path):
@@ -27,7 +26,6 @@ def test_ecephys_profile_keeps_each_root_name(make_context, tmp_path):
         ("root1", tmp_path / "d"),
         ("root2", tmp_path / "e"),
     ]
-    assert profile.rig_config is None
 
 
 def test_behavior_rejects_more_than_one_root(make_context, tmp_path):
@@ -42,11 +40,10 @@ def test_packaged_profile_may_not_set_machine_roots(make_context):
         context.builder_profile()
 
 
-@pytest.mark.parametrize("field", ['instrument_id = "X"', 'rig_config = "C:/r.json"', 'parser = "justframes"'])
-def test_packaged_profile_may_not_set_metadata_fields(make_context, field):
-    context = make_context("ecephys", profile_extra=f"{field}\n")
+def test_packaged_profile_may_not_set_fields_the_builder_does_not_know(make_context):
+    context = make_context("ecephys", profile_extra='instrument_id = "X"\n')
 
-    with pytest.raises(ValueError, match="generates no metadata"):
+    with pytest.raises(ValueError, match=r"unknown ecephys profile fields: \['instrument_id'\]"):
         context.builder_profile()
 
 
