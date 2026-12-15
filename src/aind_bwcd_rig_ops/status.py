@@ -51,6 +51,7 @@ def get_session_status(
         start_time=resolved_start_time,
         peer_lead_minutes=(profile.peer_lead_minutes if peer_lead_minutes is None else peer_lead_minutes),
         peer_lag_minutes=(profile.peer_lag_minutes if peer_lag_minutes is None else peer_lag_minutes),
+        platform=profile.platform,
     )
     if not session_dir.is_dir():
         return SessionStatus(session_dir, (), expected, (), message="no rig has pushed this session yet")

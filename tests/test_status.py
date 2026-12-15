@@ -48,3 +48,17 @@ def test_status_reports_an_unparsable_recording_name(make_context, tmp_path):
 
     assert status.session_dir is None
     assert status.message is not None
+
+
+def test_status_finds_the_session_under_the_profile_platform(make_context, tmp_path):
+    (tmp_path / "source" / RECORDING).mkdir(parents=True)
+    context = make_context(
+        "ecephys", [tmp_path / "source"], stage=tmp_path / "stage", profile_extra='platform = "vrforaging"\n'
+    )
+    session_dir = tmp_path / "stage" / "vrforaging_786867_2026-07-08_10-12-00"
+    (session_dir / "ecephys").mkdir(parents=True)
+
+    status = get_session_status(context, resolve_recording(context, "latest"), subject_id="786867")
+
+    assert status.session_dir == session_dir
+    assert status.modalities == ("ecephys",)
