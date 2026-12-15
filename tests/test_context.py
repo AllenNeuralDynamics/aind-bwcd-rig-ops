@@ -69,3 +69,12 @@ def test_packaged_rig323_profiles_assemble_with_the_example_machine_configs(rig_
 
     assert profile.modality == get_rig(rig_name).modality
     assert str(profile.stage) == r"\\allen\aind\stage\ephys\temp\for-upload"
+
+
+def test_rig323_behavior_recordings_are_read_as_side_by_side_modality_folders():
+    config = Path(__file__).parents[1] / "examples" / "rig323-behavior.rig.toml"
+
+    profile = RigContext(rig=get_rig("rig323-behavior"), machine=load_machine_config(config)).builder_profile()
+
+    assert isinstance(profile, BehaviorProfile)
+    assert profile.layout == "modality-folders"

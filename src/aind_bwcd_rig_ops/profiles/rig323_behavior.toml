@@ -18,3 +18,7 @@ source_timezone = "America/Los_Angeles"
 # session of the same subject match.
 peer_lead_minutes = 10
 peer_lag_minutes = 240
+
+# Recordings hold behavior/ and behavior-videos/ side by side, as
+# aind-file-standards lays them out.
+layout = "modality-folders"
