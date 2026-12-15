@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "aind-bwcd-rig-ops"
-description = "operations for moving data off of bwcd rigs"
+description = "Move recordings off BWCD rig PCs into a shared session folder on the stage share"
 license = "MIT"
 requires-python = ">=3.12"
 authors = [
@@ -16,7 +16,7 @@ readme = "README.md"
 version = "0.1.0"
 
 dependencies = [
-    "aind-acquisition-builder[all]",
+    "aind-acquisition-builder>=0.2.0",
     "tyro>=1.0.15",
 ]
 
@@ -83,13 +83,6 @@ files = ["src/aind_bwcd_rig_ops"]
 strict = true
 show_error_codes = true
 exclude = ["scratch"]
-
-[tool.uv.sources]
-aind-acquisition-builder = { path = "../aind-acquisition-builder", editable = true }
-aind-behavior-video-metadata = { path = "../aind-behavior-video-metadata", editable = true }
-aind-bwcd-ephys-metadata-generation = { path = "../aind-bwcd-ephys-metadata-generation", editable = true }
-aind-data-schema = { path = "../aind-data-schema", editable = true }
-aind-data-schema-models = { path = "../aind-data-schema-models", editable = true }
 
 [[tool.mypy.overrides]]
 module = "tests.*"

@@ -18,7 +18,7 @@ license: MIT
 project_description: operations for moving data off of bwcd rigs
 project_name: AIND BWCD rig ops
 project_slug: aind-bwcd-rig-ops
-publish_to_pypi: false
+publish_to_pypi: true
 python_package_import_name: aind_bwcd_rig_ops
 python_version: '3.12'
 target_python_version: '3.13'

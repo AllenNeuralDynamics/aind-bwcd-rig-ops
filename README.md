@@ -26,11 +26,21 @@ ephys box with the behavior profile would stage the wrong modality.
 
 ## Installation
 
-To develop the code, run:
+On a rig PC, with [uv](https://docs.astral.sh/uv/) installed, run
+[`scripts/deploy.ps1`](scripts/deploy.ps1). It installs or upgrades the
+`rig-ops` command for the current user, then runs `rig-ops preflight`; pass
+`-Version 0.2.0` to install a particular release. By hand:
 
-```bash
-uv sync
+```powershell
+uv tool install --python 3.13 --upgrade aind-bwcd-rig-ops
 ```
+
+Python 3.13, because aind-data-schema caps pydantic below the first release
+with Python 3.14 wheels.
+
+To develop the code, run `uv sync`. To work on `aind-acquisition-builder` at
+the same time, install a checkout of it over the released one with
+`uv pip install -e ../aind-acquisition-builder`.
 
 ## Setting up a rig PC
 
